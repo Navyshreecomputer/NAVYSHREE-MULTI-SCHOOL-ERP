@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b32">
+<title>NAVYSHREE | Multi-School ERP</title>
+<style>
+:root{--ink:#142b27;--muted:#64736f;--brand:#145c49;--brand2:#0d4437;--bg:#f3f6f4;--line:#dce6e1;--card:#fff;--gold:#d7a84b}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.top{background:linear-gradient(115deg,var(--brand2),#1e725b);color:#fff;padding:18px 5vw;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;letter-spacing:.08em}.brand small{display:block;font-size:11px;letter-spacing:.18em;font-weight:500;opacity:.8}
+.wrap{max-width:1100px;margin:34px auto;padding:0 18px}.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:center}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 14px}.lead{color:var(--muted);max-width:600px}.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #183d2a0b}
+.panel{padding:26px}.eyebrow{color:var(--brand);font-weight:750;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+label{display:block;font-weight:650;font-size:13px;margin:14px 0 6px}input,select{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
+button{border:0;border-radius:10px;background:var(--brand);color:#fff;padding:12px 17px;font:700 14px inherit;cursor:pointer}button:hover{background:var(--brand2)}button:disabled{opacity:.6;cursor:not-allowed}.primary{width:100%;margin-top:18px}
+.notice{font-size:12px;color:var(--muted);margin-top:12px}.status{margin-top:12px;font-size:13px;color:#9b5a13;min-height:20px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}.card{padding:18px}.card b{display:block;margin:7px 0}.card span{font-size:13px;color:var(--muted)}
+footer{text-align:center;padding:25px;color:var(--muted);font-size:12px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.features{grid-template-columns:1fr}.wrap{margin:22px auto}.top{padding:15px 18px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">NAVYSHREE<small>MULTI-SCHOOL ERP</small></div><div>One platform · Multiple schools</div></header>
+<main class="wrap">
+<section class="hero">
+<div><div class="eyebrow">School management, simplified</div><h1>Welcome to your<br>school workspace.</h1><p class="lead">A unified platform for school administration, teachers, students and parents. Each school will have its own secure workspace and data access.</p></div>
+<section class="panel" aria-labelledby="login-title">
+<div class="eyebrow">Secure access</div><h2 id="login-title">Portal Login</h2>
+<label for="role">Login as</label><select id="role"><option>School Admin</option><option>Principal</option><option>Vice Principal</option><option>Teacher</option><option>Student</option><option>Parent</option><option>Super Admin</option></select>
+<label for="school">School Code</label><input id="school" autocomplete="organization" placeholder="Enter school code">
+<label for="username">Username / Email</label><input id="username" autocomplete="username" placeholder="Enter username or email">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Enter password">
+<button class="primary" id="loginBtn" type="button" disabled>Login — setup pending</button>
+<div class="status" id="status" role="status">Database connection is not configured yet.</div>
+<p class="notice">Login will be enabled after the new Supabase project, authentication and school security policies are configured. Do not enter real passwords on this setup screen.</p>
+</section>
+</section>
+<section class="features">
+<div class="card">🏫 <b>Multi-School Management</b><span>Separate school profiles, codes, plans and administration.</span></div>
+<div class="card">👩‍🏫 <b>Academic Operations</b><span>Classes, sections, subjects, attendance, homework and exams.</span></div>
+<div class="card">💳 <b>Fees & Reports</b><span>Fee ledgers, receipts, balances, marksheets and printable reports.</span></div>
+</section>
+</main>
+<footer>© <span id="year"></span> NAVYSHREE MULTI-SCHOOL ERP · Secure school workspace</footer>
+<script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+</body></html>
