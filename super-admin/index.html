@@ -23,20 +23,53 @@
 <div class="card"><h2>Other modules</h2><p class="muted">School Admin provisioning और Subscription & Payments अगला चरण हैं।</p></div></section>
 <p class="muted" style="font-size:12px;margin-top:22px">NAVYSHREE MULTI-SCHOOL ERP · Secure admin portal · <a href="../">Main portal</a></p>
 </main>
-<script type="module">
-const $=id=>document.getElementById(id);let supabase=null,createClient=null;
-async function loadSupabase(){if(createClient)return createClient;try{const mod=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');createClient=mod.createClient;return createClient}catch(e){throw new Error('Supabase library load नहीं हुई। Internet/CDN block हो सकता है। '+(e.message||''))}}
+<script>
+const $=id=>document.getElementById(id);let baseUrl='',apiKey='',accessToken='',currentUser=null;
 function msg(id,text,ok=false){$(id).innerHTML='<div class="'+(ok?'success':'error')+'">'+text+'</div>'}
 function show(id){['setup','login','dashboard'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
-async function connect(url,key){const makeClient=await loadSupabase();supabase=makeClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});return supabase}
-const saved=localStorage.getItem('navyshree_supabase_config');
-if(saved){try{const c=JSON.parse(saved);$('projectUrl').value=c.url;$('publishableKey').value=c.key;show('setup');}catch{show('setup')}}else show('setup');
-$('saveConfig').onclick=async()=>{const url=$('projectUrl').value.trim().replace(/\/$/,'');const key=$('publishableKey').value.trim();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key.startsWith('sb_publishable_')){msg('setupMsg','Project URL या Publishable Key सही नहीं है। Secret key का उपयोग न करें।');return}const btn=$('saveConfig');btn.disabled=true;btn.textContent='Connecting…';try{await connect(url,key);localStorage.setItem('navyshree_supabase_config',JSON.stringify({url,key}));show('login')}catch(e){msg('setupMsg',e.message||'Connection setup असफल रहा।');}finally{btn.disabled=false;btn.textContent='Connect & Continue'}};
-$('signIn').onclick=async()=>{if(!supabase){const c=JSON.parse(localStorage.getItem('navyshree_supabase_config')||'{}');try{await connect(c.url,c.key)}catch(e){msg('loginMsg',e.message);return}}const email=$('email').value.trim(),password=$('password').value;if(!email||!password){msg('loginMsg','Email और password भरें।');return} $('signIn').disabled=true;try{const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;const {data:admin,error:roleError}=await supabase.from('platform_admins').select('role,status').eq('user_id',data.user.id).maybeSingle();if(roleError)throw roleError;if(!admin||admin.role!=='super_admin'||admin.status!=='active'){await supabase.auth.signOut();throw new Error('इस अकाउंट को सक्रिय Super Admin अनुमति नहीं मिली है।')} $('adminEmail').textContent=data.user.email;show('dashboard');await loadSchools()}catch(e){msg('loginMsg',e.message||'Login असफल रहा।')}finally{$('signIn').disabled=false}};
-
+function headers(token){return {'apikey':apiKey,'Authorization':'Bearer '+(token||apiKey),'Content-Type':'application/json'}}
 function safe(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
-async function loadSchools(){const body=$('schoolsBody');body.innerHTML='<tr><td colspan="5">Loading…</td></tr>';try{const {data,error}=await supabase.from('schools').select('school_name,school_code,slug,address,phone,email,status').order('created_at',{ascending:false});if(error)throw error;body.innerHTML=data.length?data.map(s=>'<tr><td>'+safe(s.school_name)+'</td><td>'+safe(s.school_code)+'</td><td>'+safe(s.slug)+'</td><td>'+safe(s.phone||s.email||'—')+'</td><td>'+safe(s.status)+'</td></tr>').join(''):'<tr><td colspan="5">अभी कोई School नहीं जोड़ा गया है।</td></tr>';$('schoolCount').textContent=data.length;$('activeCount').textContent=data.filter(s=>s.status==='active').length}catch(e){body.innerHTML='<tr><td colspan="5">सूची लोड नहीं हुई: '+safe(e.message)+'</td></tr>';$('schoolCount').textContent='—';$('activeCount').textContent='—'}}
+const saved=localStorage.getItem('navyshree_supabase_config');
+if(saved){try{const c=JSON.parse(saved);$('projectUrl').value=c.url;$('publishableKey').value=c.key}catch{}}
+show('setup');
+$('saveConfig').onclick=async()=>{
+ const url=$('projectUrl').value.trim().replace(/\/$/,'');const key=$('publishableKey').value.trim();const btn=$('saveConfig');
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){msg('setupMsg','Project URL का format सही नहीं है। उदाहरण: https://xxxxx.supabase.co');return}
+ if(!key.startsWith('sb_publishable_')){msg('setupMsg','Publishable Key सही नहीं लग रही। Supabase Dashboard → Settings → API Keys → Publishable key से कॉपी करें। Secret key न डालें।');return}
+ btn.disabled=true;btn.textContent='Connecting…';baseUrl=url;apiKey=key;
+ try{
+  const response=await fetch(baseUrl+'/auth/v1/health',{method:'GET',headers:{apikey:apiKey}});
+  if(!response.ok){const detail=await response.text();throw new Error('Supabase ने HTTP '+response.status+' दिया। '+detail.slice(0,240))}
+  localStorage.setItem('navyshree_supabase_config',JSON.stringify({url,key}));
+  msg('setupMsg','Supabase server से connection सफल है। अब Login करें।',true);show('login');
+ }catch(e){msg('setupMsg','Connection नहीं हुआ: '+(e.message||'Network error')+'। Internet जाँचें और पुनः प्रयास करें।')}
+ finally{btn.disabled=false;btn.textContent='Connect & Continue'}
+};
+async function ensureConfig(){if(baseUrl&&apiKey)return;const c=JSON.parse(localStorage.getItem('navyshree_supabase_config')||'{}');if(!c.url||!c.key)throw new Error('पहले Supabase Connect करें।');baseUrl=c.url;apiKey=c.key}
+$('signIn').onclick=async()=>{
+ const btn=$('signIn');btn.disabled=true;
+ try{
+  await ensureConfig();const email=$('email').value.trim(),password=$('password').value;if(!email||!password)throw new Error('Email और password भरें।');
+  const res=await fetch(baseUrl+'/auth/v1/token?grant_type=password',{method:'POST',headers:headers(),body:JSON.stringify({email,password})});const data=await res.json();if(!res.ok)throw new Error(data.msg||data.message||data.error_description||'Login असफल रहा।');
+  accessToken=data.access_token;currentUser=data.user;
+  const roleRes=await fetch(baseUrl+'/rest/v1/platform_admins?select=role,status&user_id=eq.'+encodeURIComponent(currentUser.id),{headers:headers(accessToken)});
+  const roles=await roleRes.json();if(!roleRes.ok)throw new Error(roles.message||roles.details||'Super Admin role जाँच नहीं हो सकी।');
+  const admin=roles[0];if(!admin||admin.role!=='super_admin'||admin.status!=='active')throw new Error('इस अकाउंट को सक्रिय Super Admin अनुमति नहीं मिली है।');
+  $('adminEmail').textContent=currentUser.email;show('dashboard');await loadSchools();
+ }catch(e){msg('loginMsg',e.message||'Login असफल रहा।')}finally{btn.disabled=false}
+};
+async function loadSchools(){
+ const body=$('schoolsBody');body.innerHTML='<tr><td colspan="5">Loading…</td></tr>';
+ try{const res=await fetch(baseUrl+'/rest/v1/schools?select=school_name,school_code,slug,address,phone,email,status&order=created_at.desc',{headers:headers(accessToken)});const data=await res.json();if(!res.ok)throw new Error(data.message||data.details||'Database permission error');body.innerHTML=data.length?data.map(s=>'<tr><td>'+safe(s.school_name)+'</td><td>'+safe(s.school_code)+'</td><td>'+safe(s.slug)+'</td><td>'+safe(s.phone||s.email||'—')+'</td><td>'+safe(s.status)+'</td></tr>').join(''):'<tr><td colspan="5">अभी कोई School नहीं जोड़ा गया है।</td></tr>';$('schoolCount').textContent=data.length;$('activeCount').textContent=data.filter(s=>s.status==='active').length}
+ catch(e){body.innerHTML='<tr><td colspan="5">सूची लोड नहीं हुई: '+safe(e.message)+'</td></tr>';$('schoolCount').textContent='—';$('activeCount').textContent='—'}
+}
 $('refreshSchools').onclick=loadSchools;
-$('schoolForm').onsubmit=async ev=>{ev.preventDefault();const btn=$('createSchool');btn.disabled=true;try{const row={school_name:$('schoolName').value.trim(),school_code:$('schoolCode').value.trim().toUpperCase(),slug:$('schoolSlug').value.trim().toLowerCase(),address:$('schoolAddress').value.trim()||null,phone:$('schoolPhone').value.trim()||null,email:$('schoolEmail').value.trim()||null,logo_url:$('schoolLogo').value.trim()||null,status:$('schoolStatus').value};const {error}=await supabase.from('schools').insert(row);if(error)throw error;msg('schoolMsg','School सफलतापूर्वक जोड़ दिया गया।',true);$('schoolForm').reset();await loadSchools()}catch(e){msg('schoolMsg','School save नहीं हुआ: '+(e.message||'Unknown error')+' — यदि permission/RLS error है तो database policy configure करनी होगी।')}finally{btn.disabled=false}};
-$('signOut').onclick=async()=>{await supabase.auth.signOut();show('login')};\n
+$('schoolForm').onsubmit=async ev=>{
+ ev.preventDefault();const btn=$('createSchool');btn.disabled=true;
+ try{const row={school_name:$('schoolName').value.trim(),school_code:$('schoolCode').value.trim().toUpperCase(),slug:$('schoolSlug').value.trim().toLowerCase(),address:$('schoolAddress').value.trim()||null,phone:$('schoolPhone').value.trim()||null,email:$('schoolEmail').value.trim()||null,logo_url:$('schoolLogo').value.trim()||null,status:$('schoolStatus').value};
+ const res=await fetch(baseUrl+'/rest/v1/schools',{method:'POST',headers:{...headers(accessToken),'Prefer':'return=minimal'},body:JSON.stringify(row)});if(!res.ok){const err=await res.json();throw new Error(err.message||err.details||'Database permission error')}
+ msg('schoolMsg','School सफलतापूर्वक जोड़ दिया गया।',true);$('schoolForm').reset();await loadSchools()
+ }catch(e){msg('schoolMsg','School save नहीं हुआ: '+e.message)}finally{btn.disabled=false}
+};
+$('signOut').onclick=()=>{accessToken='';currentUser=null;show('login')};
 </script></body></html>
