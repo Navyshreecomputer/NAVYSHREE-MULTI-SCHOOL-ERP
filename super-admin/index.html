@@ -7,7 +7,7 @@
 <section id="setup" class="card"><h1>Connect Supabase</h1><p class="muted">पहली बार अपने Project URL और Publishable Key डालें। Publishable key browser में उपयोग के लिए बनी है; Secret key यहाँ कभी न डालें।</p>
 <div class="field"><label>Supabase Project URL</label><input id="projectUrl" type="url" placeholder="https://your-project.supabase.co"></div>
 <div class="field"><label>Publishable Key</label><input id="publishableKey" type="password" autocomplete="off" placeholder="sb_publishable_..."></div>
-<button id="saveConfig" class="btn">Connect & Continue</button><div id="setupMsg"></div></section>
+<button id="saveConfig" class="btn" type="button" onclick="window.connectNavyshreeNow()">Connect & Continue</button><div id="setupMsg"></div></section>
 <section id="login" class="card hidden"><h1>Super Admin Login</h1><p class="muted">अपने registered admin email और password से login करें।</p>
 <div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Admin email"></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div><button id="signIn" class="btn">Login securely</button><div id="loginMsg"></div></section>
 <section id="dashboard" class="hidden"><div class="row" style="justify-content:space-between;margin-top:22px"><div><div class="muted">Platform Control Centre</div><h1>Super Admin Dashboard</h1><span id="adminEmail" class="muted"></span></div><button id="signOut" class="btn">Logout</button></div>
@@ -32,7 +32,7 @@ function safe(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'
 const saved=localStorage.getItem('navyshree_supabase_config');
 if(saved){try{const c=JSON.parse(saved);$('projectUrl').value=c.url;$('publishableKey').value=c.key}catch{}}
 show('setup');
-$('saveConfig').onclick=async()=>{
+window.connectNavyshreeNow=async()=>{
  const url=$('projectUrl').value.trim().replace(/\/$/,'');const key=$('publishableKey').value.trim();const btn=$('saveConfig');
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){msg('setupMsg','Project URL का format सही नहीं है। उदाहरण: https://xxxxx.supabase.co');return}
  if(!key.startsWith('sb_publishable_')){msg('setupMsg','Publishable Key सही नहीं लग रही। Supabase Dashboard → Settings → API Keys → Publishable key से कॉपी करें। Secret key न डालें।');return}
@@ -45,6 +45,7 @@ $('saveConfig').onclick=async()=>{
  }catch(e){msg('setupMsg','Connection नहीं हुआ: '+(e.message||'Network error')+'। Internet जाँचें और पुनः प्रयास करें।')}
  finally{btn.disabled=false;btn.textContent='Connect & Continue'}
 };
+$('saveConfig').onclick=window.connectNavyshreeNow;
 async function ensureConfig(){if(baseUrl&&apiKey)return;const c=JSON.parse(localStorage.getItem('navyshree_supabase_config')||'{}');if(!c.url||!c.key)throw new Error('पहले Supabase Connect करें।');baseUrl=c.url;apiKey=c.key}
 $('signIn').onclick=async()=>{
  const btn=$('signIn');btn.disabled=true;
